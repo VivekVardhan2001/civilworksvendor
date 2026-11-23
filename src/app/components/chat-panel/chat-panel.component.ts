@@ -277,6 +277,9 @@ export class ChatPanelComponent implements OnInit, OnDestroy, OnChanges {
             if (changes['isOpen'].currentValue) {
                 this.closeAboutDropdown();
                 this.activeViewTab = this.initialViewTab || 'chat';
+                // Decide the Site Workflow opening view (details vs. list) afresh each time the drawer opens
+                this.sopAutoOpenOrderKey = null;
+                this.selectedSopService = null;
                 this.chatService.ensureSocketConnected();
 
                 // If opening for a specific target order, select it immediately
@@ -856,14 +859,20 @@ export class ChatPanelComponent implements OnInit, OnDestroy, OnChanges {
             next: (data) => {
                 try {
                     this.sopData = data;
-                    if (this.sopData?.services && this.sopData.services.length > 0) {
-                        if (this.selectedSopService) {
-                            const found = this.sopData.services.find(s => s && s.id === this.selectedSopService?.id);
-                            this.selectedSopService = found || this.sopData.services[0];
+                    const visible = this.visibleSopServices;
+                    if (visible.length > 0) {
+                        const orderKey = String(this.sopData?.id || this.sopData?.order_no || orderIdentifier);
+                        if (this.sopAutoOpenOrderKey === orderKey) {
+                            // Same order refreshed: keep whatever the vendor has open (or closed)
+                            const found = this.selectedSopService ? visible.find(s => s && s.id === this.selectedSopService?.id) : null;
+                            this.selectedSopService = found || null;
                         } else {
-                            const inProg = this.sopData.services.find(s => s && (s.service_status === 'in_progress' || s.vendor_status === 'accepted'));
-                            this.selectedSopService = inProg || this.sopData.services[0];
+                            // First time this order's workflow loads: open the vendor's service details only when
+                            // its start/end dates are still missing; otherwise show the workflow list.
+                            const mine = visible.find(s => s && s.service_status !== 'removed' && s.service_status !== 'completed') || visible[0];
+                            this.selectedSopService = mine && (!mine.start_date || !mine.end_date) ? mine : null;
                         }
+                        this.sopAutoOpenOrderKey = orderKey;
                     } else {
                         this.selectedSopService = null;
                     }
@@ -1016,6 +1025,34 @@ export class ChatPanelComponent implements OnInit, OnDestroy, OnChanges {
         });
     }
 
+    /** Order key for which the opening view (details vs. list) was already decided. */
+    private sopAutoOpenOrderKey: string | null = null;
+
+    /**
+     * Services shown in the vendor's Site Workflow: only the ones assigned to this vendor (with their sub tasks).
+     * sopData.services keeps every service of the order for the rest of the logic (e.g. "notify next vendor").
+     */
+    get visibleSopServices(): SOPServiceItem[] {
+        const all = this.sopData?.services || [];
+        const vid = this.currentVendorId;
+        if (!vid) return all;
+        return all.filter(s => s && s.vendor_id == vid);
+    }
+
+    /** Number shown for a service: its position in the vendor's own list (1, 2, ...). */
+    serviceDisplayNo(s?: SOPServiceItem | null): number {
+        const idx = s ? this.visibleSopServices.indexOf(s) : -1;
+        return idx >= 0 ? idx + 1 : (s?.sequence_order || 1);
+    }
+
+    /** Map a position in the visible (filtered) list to its position in sopData.services. */
+    private toFullServiceIndex(visibleIndex: number | null): number | null {
+        if (visibleIndex === null || !this.sopData?.services) return null;
+        const svc = this.visibleSopServices[visibleIndex];
+        const idx = svc ? this.sopData.services.indexOf(svc) : -1;
+        return idx >= 0 ? idx : null;
+    }
+
     // Drag and Drop Sequence Reordering
     onServiceDragStart(index: number, event?: DragEvent) {
         if (event) {
@@ -1050,6 +1087,14 @@ export class ChatPanelComponent implements OnInit, OnDestroy, OnChanges {
             event.preventDefault();
             event.stopPropagation();
         }
+        // The template works with the vendor's filtered list; translate to positions in the full list.
+        this.draggedServiceIndex = this.toFullServiceIndex(this.draggedServiceIndex);
+        const fullTarget = this.toFullServiceIndex(targetIndex);
+        if (fullTarget === null) {
+            this.draggedServiceIndex = null;
+            return;
+        }
+        targetIndex = fullTarget;
         if (this.draggedServiceIndex === null || this.draggedServiceIndex === targetIndex || !this.sopData) {
             this.draggedServiceIndex = null;
             return;
@@ -1194,15 +1239,32 @@ export class ChatPanelComponent implements OnInit, OnDestroy, OnChanges {
         if (!this.sopData?.services || !this.targetServiceForSubtask) {
             return [];
         }
-        return this.sopData.services.filter(
-            (s: SOPServiceItem) => s.id !== this.targetServiceForSubtask?.id && s.service_status !== 'removed'
+        const target = this.targetServiceForSubtask;
+        const selected = this.newSubtask?.next_order_service_id;
+        return this.sopData.services.filter((s: SOPServiceItem) =>
+            s.id !== target.id && s.service_status !== 'removed' &&
+            // Don't offer the vendor who owns this service (they would only notify themselves),
+            // but keep an already-saved choice visible when editing.
+            (!target.vendor_id || s.vendor_id != target.vendor_id || s.id == selected)
         );
+    }
+
+    /** True when the service is assigned to the logged-in vendor (vendors may add sub tasks only to their own services). */
+    isMyService(s?: SOPServiceItem | null): boolean {
+        if (!s) return false;
+        const vid = this.currentVendorId;
+        return !!vid && s.vendor_id == vid;
     }
 
     openAddSubtask(service?: SOPServiceItem, event?: Event) {
         if (event) event.stopPropagation();
         this.targetServiceForSubtask = service || this.selectedSopService;
         if (!this.targetServiceForSubtask) return;
+        if (!this.isMyService(this.targetServiceForSubtask)) {
+            this.targetServiceForSubtask = null;
+            this.showToast('You can add sub tasks only to your own service.', 'warning');
+            return;
+        }
 
         this.newSubtask = {
             title: '',

@@ -514,7 +514,7 @@
                     <div class="showcase-meta-grid">
                         <div class="sc-meta-item">
                             <span class="sc-lbl">PROJECT ORDER</span>
-                            <strong class="sc-val">#{{ sopData.order_no }}</strong>
+                            <strong class="sc-val">#{{ sopData?.order_no }}</strong>
                         </div>
                         <div class="sc-meta-item">
                             <span class="sc-lbl">CLIENT / CUSTOMER</span>
@@ -535,7 +535,7 @@
                 <div class="sop-emb-order-bar" *ngIf="!isOrderClosed && sopData">
                     <div class="emb-info-cell">
                         <span class="emb-lbl">PROJECT ORDER</span>
-                        <strong class="emb-val">#{{ sopData.order_no }}</strong>
+                        <strong class="emb-val">#{{ sopData?.order_no }}</strong>
                     </div>
                     <div class="emb-info-cell">
                         <span class="emb-lbl">CUSTOMER / CLIENT</span>
@@ -543,7 +543,7 @@
                     </div>
                     <div class="emb-info-cell">
                         <span class="emb-lbl">ASSIGNED PARTNER</span>
-                        <strong class="emb-val">{{ sopData.vendor?.name || 'Partner' }}</strong>
+                        <strong class="emb-val">{{ visibleSopServices[0]?.vendor_name || sopData.vendor?.name || 'Partner' }}</strong>
                     </div>
                     <div class="emb-info-cell">
                         <span class="emb-lbl">ORDER DATE</span>
@@ -558,20 +558,20 @@
                 </div>
 
                 <!-- Empty State -->
-                <div class="sop-emb-empty" *ngIf="!loadingSop && (!sopData || !sopData.services || sopData.services.length === 0)">
+                <div class="sop-emb-empty" *ngIf="!loadingSop && visibleSopServices.length === 0">
                     <ion-icon name="clipboard-outline"></ion-icon>
                     <h4>No Site Workflow Configured Yet</h4>
                     <p>Services assigned to your vendor account will appear here in chronological sequence.</p>
                 </div>
 
                 <!-- Two-Column Main Workspace -->
-                <div class="sop-two-column-grid" *ngIf="sopData && sopData.services && sopData.services.length > 0">
+                <div class="sop-two-column-grid" *ngIf="visibleSopServices.length > 0">
                     <!-- LEFT COLUMN: CONTINUOUS VERTICAL STEPPER TIMELINE -->
                     <section class="service-sequence-col">
                         <div class="sequence-panel-header">
                             <div class="panel-heading-wrap">
                                 <h2 class="panel-section-title">Site Workflow</h2>
-                                <span class="panel-order-chip">#{{ sopData.order_no }}</span>
+                                <span class="panel-order-chip">#{{ sopData?.order_no }}</span>
                             </div>
                             
                             <!-- Status Color Combinations Legend: Green, Orange, White -->
@@ -593,7 +593,7 @@
 
                         <!-- Continuous Unified Stepper Track Container (Flipkart Order Tracking Style) -->
                         <div class="stepper-timeline-container unified-spine-stepper">
-                            <div class="stepper-service-cluster" *ngFor="let s of sopData.services; let i = index; let isLastSvc = last"
+                            <div class="stepper-service-cluster" *ngFor="let s of visibleSopServices; let i = index; let isLastSvc = last"
                                  [class.is-completed]="s.service_status === 'completed'"
                                  [class.is-in-progress]="s.service_status === 'in_progress'"
                                  [class.is-pending]="s.service_status === 'pending'"
@@ -638,7 +638,7 @@
                                         <div class="service-card-main-bar">
                                             <!-- Title & Badge Group -->
                                             <div class="service-heading-wrap">
-                                                <span class="service-seq-badge">{{ s.sequence_order || (i + 1) }}.</span>
+                                                <span class="service-seq-badge">{{ i + 1 }}.</span>
                                                 <h3 class="service-title-text">{{ s.service_name || s.subcategory_name }}</h3>
                                                 <span class="service-status-chip" [ngClass]="getServiceStatusKey(s)">
                                                     <span class="chip-dot"></span>
@@ -671,7 +671,7 @@
                                                 </div>
 
                                                 <!-- + Sub Task Button -->
-                                                <button *ngIf="!isOrderClosed" type="button" class="btn-spine-add-subtask" (click)="openAddSubtask(s, $event)" title="Add subtask to this service">
+                                                <button *ngIf="!isOrderClosed && isMyService(s)" type="button" class="btn-spine-add-subtask" (click)="openAddSubtask(s, $event)" title="Add subtask to this service">
                                                     <ion-icon name="add-circle-outline"></ion-icon>
                                                     <span>Sub Task</span>
                                                 </button>
@@ -734,7 +734,7 @@
                                         <!-- Subtask Content Card -->
                                         <div class="spine-node-card subtask-node-card" (click)="openSubtaskDetails(st, s, $event)">
                                             <div class="st-card-info-wrap">
-                                                <span class="st-seq-num">{{ s.sequence_order || (i + 1) }}.{{ j + 1 }}</span>
+                                                <span class="st-seq-num">{{ i + 1 }}.{{ j + 1 }}</span>
                                                 <strong class="st-title-text" [title]="st.title">{{ st.title }}</strong>
                                                 
                                                 <span class="subtask-status-chip" [ngClass]="st.status">
@@ -798,7 +798,7 @@
                                 </div>
 
                                 <!-- 3. Inline Add Subtask Prompt on Same Spine (If no subtasks yet) -->
-                                <div class="timeline-row add-subtask-row" *ngIf="!isOrderClosed && (!s.subtasks || s.subtasks.length === 0)">
+                                <div class="timeline-row add-subtask-row" *ngIf="!isOrderClosed && isMyService(s) && (!s.subtasks || s.subtasks.length === 0)">
                                     <div class="spine-drag-col"></div>
                                     <div class="spine-track-col small-track-col">
                                         <div class="spine-line-segment dashed-segment"></div>
@@ -829,7 +829,7 @@
                                 <div class="details-title-row">
                                     <span class="service-status-dot" [ngClass]="selectedSopService.service_status"></span>
                                     <h3 class="details-service-title">
-                                        {{ selectedSopService.sequence_order || 1 }}. {{ selectedSopService.service_name || selectedSopService.subcategory_name }}
+                                        {{ serviceDisplayNo(selectedSopService) }}. {{ selectedSopService.service_name || selectedSopService.subcategory_name }}
                                     </h3>
                                 </div>
                                 <button type="button" class="btn-close-details" (click)="selectedSopService = null" aria-label="Close details" title="Collapse Panel">
@@ -982,7 +982,7 @@
                                 </div>
 
                                 <!-- + Add Sub Task Outline Button -->
-                                <button *ngIf="!isOrderClosed" type="button" class="btn-add-subtask-full" (click)="openAddSubtask(selectedSopService)">
+                                <button *ngIf="!isOrderClosed && isMyService(selectedSopService)" type="button" class="btn-add-subtask-full" (click)="openAddSubtask(selectedSopService)">
                                     <ion-icon name="add"></ion-icon>
                                     <span>Add Sub Task</span>
                                 </button>

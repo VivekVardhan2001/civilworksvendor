@@ -5536,3 +5536,278 @@
     font-size: 12px;
     color: #dc2626;
 }
+
+// Phones/tablets: the grid is a single column here, so the details panel used to sit under the
+// timeline as a second scroll area. Open it as a full-screen sheet instead (one scroll at a time).
+@media (max-width: 960px) {
+    .sop-two-column-grid .service-details-col {
+        position: fixed !important;
+        inset: 0;
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 100%;
+        z-index: 500;
+        border-left: none !important;
+        padding: 16px 16px calc(24px + env(safe-area-inset-bottom)) !important;
+        box-sizing: border-box;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        animation: sopDetailsSheetIn 0.2s ease-out;
+
+        .details-header-bar {
+            position: sticky;
+            top: -16px;
+            margin: -16px -16px 0;
+            padding: 14px 16px;
+            background: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            z-index: 2;
+        }
+    }
+}
+
+@keyframes sopDetailsSheetIn {
+    from { transform: translateY(24px); opacity: 0; }
+    to { transform: none; opacity: 1; }
+}
+
+// Mobile browsers: 100vh includes the area behind the address/tool bars, which pushed the
+// message composer below the visible screen. Use the dynamic viewport height where supported.
+@supports (height: 100dvh) {
+    .chat-drawer-overlay,
+    .sop-modal-backdrop {
+        height: 100dvh;
+    }
+
+    .chat-drawer-container,
+    .chat-left-pane,
+    .chat-right-pane {
+        max-height: 100dvh;
+    }
+}
+
+// ════════════════════════════════════════════════════════════════════
+// Phones: Site Workflow timeline redesign (cleaner cards, tidy dates)
+// ════════════════════════════════════════════════════════════════════
+@media (max-width: 600px) {
+    .sop-two-column-grid .service-sequence-col {
+        padding: 14px 12px 20px !important;
+        gap: 12px !important;
+    }
+
+    .sop-two-column-grid .stepper-service-cluster .timeline-row {
+        gap: 8px !important;
+
+        // Drag & drop doesn't work with touch, so the grip only takes space on phones
+        .spine-drag-col { display: none !important; }
+
+        .spine-track-col { width: 24px !important; }
+
+        .spine-large-dot {
+            width: 22px !important;
+            height: 22px !important;
+        }
+    }
+
+    // ── Service card ──
+    .sop-two-column-grid .spine-node-card.major-service-card {
+        padding: 14px !important;
+        border-radius: 16px !important;
+        border: 1px solid #e2e8f0 !important;
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06) !important;
+        min-width: 0 !important;
+
+        .service-card-main-bar {
+            display: flex !important;
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 12px !important;
+        }
+
+        // Number + name on the left, status on the right
+        .service-heading-wrap {
+            display: grid !important;
+            grid-template-columns: auto minmax(0, 1fr);
+            grid-template-areas:
+                "num title"
+                ".   status";
+            align-items: center;
+            column-gap: 10px !important;
+            row-gap: 6px !important;
+            width: 100%;
+
+            .service-seq-badge {
+                grid-area: num;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+                width: 28px;
+                height: 28px;
+                border-radius: 9px;
+                background: #0b192c;
+                color: #ffffff;
+                font-size: 12.5px;
+                font-weight: 800;
+            }
+
+            .service-title-text {
+                grid-area: title;
+                margin: 0 !important;
+                font-size: 16px !important;
+                font-weight: 800 !important;
+                line-height: 1.25 !important;
+                color: #0f172a;
+                white-space: normal !important;
+                overflow-wrap: anywhere;
+            }
+
+            .service-status-chip {
+                grid-area: status;
+                justify-self: start;
+            }
+        }
+
+        // Dates as two equal tiles, Sub Task as a full-width button underneath
+        .service-actions-wrap {
+            display: grid !important;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px !important;
+            width: 100% !important;
+            margin: 0 !important;
+
+            .date-chip-pill {
+                display: grid !important;
+                grid-template-columns: minmax(0, 1fr) auto;
+                grid-template-areas:
+                    "lbl icon"
+                    "val icon";
+                align-items: center;
+                row-gap: 2px;
+                column-gap: 6px;
+                min-width: 0 !important;
+                width: 100%;
+                padding: 9px 12px !important;
+                border-radius: 12px !important;
+                background: #f8fafc !important;
+                border: 1px solid #e2e8f0 !important;
+                box-sizing: border-box;
+
+                .date-lbl {
+                    grid-area: lbl;
+                    font-size: 9.5px !important;
+                    letter-spacing: 0.4px;
+                }
+
+                .date-val {
+                    grid-area: val;
+                    font-size: 13px !important;
+                    font-weight: 800 !important;
+                    color: #0f172a;
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-overflow: ellipsis;
+                }
+
+                ion-icon {
+                    grid-area: icon;
+                    display: block !important;
+                    font-size: 18px !important;
+                    color: #94a3b8 !important;
+                }
+
+                &.editable-chip:active {
+                    border-color: #2563eb !important;
+                    background: #eff6ff !important;
+                }
+            }
+
+            .btn-spine-add-subtask {
+                grid-column: 1 / -1;
+                display: flex !important;
+                align-items: center;
+                justify-content: center;
+                gap: 6px;
+                width: 100%;
+                height: 40px;
+                padding: 0 12px !important;
+                border-radius: 12px !important;
+                background: #eff6ff !important;
+                border: 1px solid #bfdbfe !important;
+                color: #1d4ed8 !important;
+                font-size: 13px !important;
+                font-weight: 800 !important;
+
+                ion-icon { font-size: 17px !important; }
+            }
+
+            // The whole card already opens the details, so the extra chevron is not needed here
+            .btn-spine-chevron { display: none !important; }
+        }
+
+        .service-desc-row {
+            margin-top: 10px;
+
+            .service-desc-text {
+                font-size: 12.5px;
+                line-height: 1.4;
+                color: #64748b;
+            }
+        }
+
+        .service-progress-track {
+            margin-top: 12px !important;
+            height: 5px !important;
+            border-radius: 999px;
+        }
+    }
+
+    // ── "+ Add subtasks for …" prompt ──
+    .sop-two-column-grid .timeline-row.add-subtask-row {
+        padding-bottom: 6px !important;
+
+        .spine-empty-action .btn-add-first-subtask {
+            display: flex !important;
+            width: 100%;
+            justify-content: center;
+            padding: 10px 12px !important;
+            border-radius: 12px !important;
+            font-size: 12.5px !important;
+            text-align: center;
+            line-height: 1.3;
+            background: #ffffff;
+        }
+    }
+
+    // ── Sub task cards ──
+    .sop-two-column-grid .subtask-stepper-row .subtask-node-card {
+        padding: 12px !important;
+        border-radius: 14px !important;
+    }
+
+    // ── Tip at the bottom ──
+    .sop-two-column-grid .sequence-footer-tip {
+        font-size: 12px !important;
+        padding: 10px 12px !important;
+        border-radius: 12px !important;
+    }
+}
+
+@media (max-width: 600px) {
+    .sop-two-column-grid .spine-node-card.major-service-card .service-heading-wrap .service-seq-badge {
+        background: #0b192c !important;
+        color: #ffffff !important;
+        border: none !important;
+        padding: 0 !important;
+    }
+
+    // The card's own "Sub Task" button already covers this, so don't show the same action twice
+    .sop-two-column-grid .timeline-row.add-subtask-row {
+        display: none !important;
+    }
+
+    // Drag & drop is not available on touch screens, so this hint does not apply on phones
+    .sop-two-column-grid .sequence-footer-tip {
+        display: none !important;
+    }
+}

@@ -21,6 +21,41 @@
                 <ion-icon name="log-out-outline"></ion-icon>
                 <span>Logout</span>
             </button>
+
+            <!-- Phones: the section tabs live in this menu instead of a sideways-scrolling strip -->
+            <button type=button class="btn-mobile-menu" [class.active]="mobileMenuOpen" (click)="toggleMobileMenu($event)"
+                aria-label="Open menu" title="Menu">
+                <ion-icon [name]="mobileMenuOpen ? 'close-outline' : 'menu-outline'"></ion-icon>
+                <span class="menu-alert-dot" *ngIf="!mobileMenuOpen && (newOrdersCount > 0 || unreadNotificationsCount > 0 || unreadChatsCount > 0)"></span>
+            </button>
+
+            <div class="mobile-menu-backdrop" *ngIf="mobileMenuOpen" (click)="mobileMenuOpen = false"></div>
+            <div class="mobile-menu-panel" *ngIf="mobileMenuOpen">
+                <button type="button" class="mobile-menu-item" [class.active]="activeTab === 'orders'" (click)="mobileMenuOpen = false; openOrdersTab()">
+                    <ion-icon name="cube-outline"></ion-icon>
+                    <span>My Orders</span>
+                    <span class="badge-count" *ngIf="newOrdersCount > 0">{{ newOrdersCount }}</span>
+                </button>
+                <button type="button" class="mobile-menu-item" [class.active]="activeTab === 'notifications'" (click)="mobileMenuOpen = false; openNotificationsTab()">
+                    <ion-icon name="notifications-outline"></ion-icon>
+                    <span>Notifications</span>
+                    <span class="badge-count" *ngIf="unreadNotificationsCount > 0">{{ unreadNotificationsCount }}</span>
+                </button>
+                <button type="button" class="mobile-menu-item" [class.active]="activeTab === 'chat'" (click)="mobileMenuOpen = false; openChatsTab()">
+                    <ion-icon name="chatbubbles-outline"></ion-icon>
+                    <span>Project Discussions</span>
+                    <span class="badge-count" *ngIf="unreadChatsCount > 0">{{ unreadChatsCount }}</span>
+                </button>
+                <button type="button" class="mobile-menu-item" [class.active]="activeTab === 'profile'" (click)="mobileMenuOpen = false; activeTab = 'profile'">
+                    <ion-icon name="person-circle-outline"></ion-icon>
+                    <span>My Profile</span>
+                </button>
+                <div class="mobile-menu-divider"></div>
+                <button type="button" class="mobile-menu-item" (click)="mobileMenuOpen = false; loadDashboardData()">
+                    <ion-icon name="refresh-outline"></ion-icon>
+                    <span>Refresh</span>
+                </button>
+            </div>
         </div>
     </div>
 </ion-header>
@@ -258,6 +293,32 @@
 
         <!-- TAB 1: MY ORDERS & ASSIGNED REQUESTS -->
         <div class="dashboard-tab-content" *ngIf="activeTab === 'orders'">
+            <!-- Phones: the status filter as a dropdown -->
+            <div class="filters-select-wrap">
+                <span class="sort-label">Sort by</span>
+                <div class="sort-dropdown" [class.open]="sortMenuOpen">
+                    <button type="button" class="sort-trigger" (click)="toggleSortMenu($event)" aria-haspopup="listbox" [attr.aria-expanded]="sortMenuOpen">
+                        <span class="sort-trigger-icon"><ion-icon [name]="activeOrderFilterOption.icon"></ion-icon></span>
+                        <span class="sort-trigger-text">{{ activeOrderFilterOption.label }}</span>
+                        <span class="sort-count">{{ orderFilterCount(orderFilter) }}</span>
+                        <ion-icon name="chevron-down-outline" class="sort-chevron"></ion-icon>
+                    </button>
+
+                    <div class="sort-backdrop" *ngIf="sortMenuOpen" (click)="sortMenuOpen = false"></div>
+                    <div class="sort-menu" *ngIf="sortMenuOpen" role="listbox">
+                        <button type="button" class="sort-option" role="option" *ngFor="let opt of orderFilterOptions; let i = index"
+                            [style.animation-delay.ms]="i * 35"
+                            [class.selected]="orderFilter === opt.value" [attr.aria-selected]="orderFilter === opt.value"
+                            (click)="selectOrderFilter(opt.value)">
+                            <span class="sort-option-icon"><ion-icon [name]="opt.icon"></ion-icon></span>
+                            <span class="sort-option-text">{{ opt.label }}</span>
+                            <span class="sort-count">{{ orderFilterCount(opt.value) }}</span>
+                            <ion-icon name="checkmark-circle" class="sort-check" *ngIf="orderFilter === opt.value"></ion-icon>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
             <!-- Status Filter Bar -->
             <div class="filters-bar">
                 <button class="filter-pill" [class.active]="orderFilter === 'all'" (click)="orderFilter = 'all'">

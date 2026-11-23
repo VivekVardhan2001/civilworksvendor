@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { ToastController, AlertController, LoadingController } from '@ionic/angular';
 import { io, Socket } from 'socket.io-client';
@@ -44,6 +44,20 @@ export class VendorPortalPage implements OnInit, OnDestroy {
     // Authenticated dashboard tabs: orders | notifications | chat | profile | sop
     activeTab: 'orders' | 'notifications' | 'chat' | 'profile' | 'sop' = 'orders';
     orderFilter: 'all' | 'pending' | 'in_progress' | 'completed' = 'all';
+
+    /** Phone header menu that holds the section tabs. */
+    mobileMenuOpen = false;
+
+    toggleMobileMenu(event?: Event) {
+        if (event) event.stopPropagation();
+        this.mobileMenuOpen = !this.mobileMenuOpen;
+    }
+
+    @HostListener('document:keydown.escape')
+    closeMobileMenu() {
+        this.mobileMenuOpen = false;
+        this.sortMenuOpen = false;
+    }
 
     // Dashboard Data
     orders: any[] = [];
@@ -842,6 +856,37 @@ export class VendorPortalPage implements OnInit, OnDestroy {
             return this.orders.filter(o => o.service_status === 'completed' || o.is_removed);
         }
         return this.orders;
+    }
+
+    // Phone "Sort by" dropdown (custom, so it stays on screen and matches the app style)
+    sortMenuOpen = false;
+    readonly orderFilterOptions: { value: 'all' | 'pending' | 'in_progress' | 'completed'; label: string; icon: string }[] = [
+        { value: 'all', label: 'All Orders', icon: 'albums-outline' },
+        { value: 'pending', label: 'Pending Requests', icon: 'time-outline' },
+        { value: 'in_progress', label: 'In Progress / Accepted', icon: 'construct-outline' },
+        { value: 'completed', label: 'Completed / Removed', icon: 'checkmark-done-outline' }
+    ];
+
+    get activeOrderFilterOption() {
+        return this.orderFilterOptions.find(o => o.value === this.orderFilter) || this.orderFilterOptions[0];
+    }
+
+    /** Same rules as filteredOrders, per option, for the counts shown in the dropdown. */
+    orderFilterCount(value: 'all' | 'pending' | 'in_progress' | 'completed'): number {
+        if (value === 'pending') return this.pendingOrdersCount;
+        if (value === 'in_progress') return this.orders.filter(o => o.vendor_status === 'accepted' && !o.is_removed).length;
+        if (value === 'completed') return this.orders.filter(o => o.service_status === 'completed' || o.is_removed).length;
+        return this.orders.length;
+    }
+
+    toggleSortMenu(event?: Event) {
+        if (event) event.stopPropagation();
+        this.sortMenuOpen = !this.sortMenuOpen;
+    }
+
+    selectOrderFilter(value: 'all' | 'pending' | 'in_progress' | 'completed') {
+        this.orderFilter = value;
+        this.sortMenuOpen = false;
     }
 
     get pendingOrdersCount(): number {
