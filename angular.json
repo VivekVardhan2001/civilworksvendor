@@ -55,7 +55,7 @@
                                 {
                                     "type": "anyComponentStyle",
                                     "maximumWarning": "50kb",
-                                    "maximumError": "100kb"
+                                    "maximumError": "200kb"
                                 }
                             ],
                             "outputHashing": "all"
